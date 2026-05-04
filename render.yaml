@@ -1,0 +1,23 @@
+# Render.com deployment config
+# When this file is in the root of a GitHub repo connected to Render,
+# Render will auto-create the service exactly as defined here.
+services:
+  - type: web
+    name: shot-designer
+    runtime: static
+    # No build step needed — it's plain HTML/JS/CSS
+    buildCommand: ""
+    staticPublishPath: .
+    pullRequestPreviewsEnabled: false
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    routes:
+      # Single-page app fallback (not strictly needed but harmless)
+      - type: rewrite
+        source: /*
+        destination: /index.html

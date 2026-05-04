@@ -1,0 +1,11 @@
+{
+  "name": "shot-designer",
+  "version": "1.0.0",
+  "description": "Simple shot blocking tool for film classes — exports a PDF of the blocking document, six shots per A4 page.",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "build": "echo 'No build step — static site.'"
+  },
+  "license": "MIT"
+}

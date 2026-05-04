@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Shot Designer</title>
+<link rel="stylesheet" href="styles.css" />
+<!-- pdf.js for parsing StudioBinder PDFs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<!-- jsPDF for export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">●</span>
+    <span class="brand-name">Shot Designer</span>
+  </div>
+  <input id="project-name" class="project-name" type="text" placeholder="Untitled project" />
+  <div class="topbar-actions">
+    <button id="btn-new" class="btn">New</button>
+    <button id="btn-open" class="btn">Open…</button>
+    <button id="btn-save" class="btn">Save</button>
+    <button id="btn-import-script" class="btn">Import script…</button>
+    <button id="btn-export-pdf" class="btn btn-primary">Export PDF</button>
+    <input id="file-open" type="file" accept="application/json" hidden />
+    <input id="file-script" type="file" accept="application/pdf" hidden />
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Shot list -->
+  <aside class="sidebar shotlist">
+    <div class="sidebar-head">
+      <h2>Shots</h2>
+      <button id="btn-add-shot" class="btn btn-small">+ Add</button>
+    </div>
+    <ol id="shot-list" class="shot-list"></ol>
+    <div class="sidebar-foot">
+      <div class="sidebar-foot-head">
+        <h3>Actors</h3>
+        <button id="btn-add-actor" class="btn btn-small">+ Add actor</button>
+      </div>
+      <ul id="actor-roster" class="actor-roster"></ul>
+    </div>
+  </aside>
+
+  <!-- Canvas + toolbar -->
+  <section class="workarea">
+    <div class="toolbar">
+      <button class="tool" data-tool="select" title="Select / move (V)">↖</button>
+      <span class="sep"></span>
+      <button class="tool" data-tool="actor" title="Place actor (A)">●</button>
+      <button class="tool" data-tool="camera" title="Place camera (C)">▶</button>
+      <span class="sep"></span>
+      <button class="tool" data-tool="arrow" title="Arrow (R)">→</button>
+      <button class="tool" data-tool="movement" title="Movement arrow (M)">⇢</button>
+      <span class="sep"></span>
+      <button class="tool" data-tool="wall" title="Wall (W)">▬</button>
+      <button class="tool" data-tool="door" title="Door (D)">◜</button>
+      <button class="tool" data-tool="object" title="Floorplan object (O)">▭</button>
+      <button class="tool" data-tool="text" title="Text label (T)">T</button>
+      <span class="sep"></span>
+      <button id="btn-delete" class="tool" title="Delete selected (Del)">🗑</button>
+    </div>
+
+    <div class="canvas-wrap">
+      <svg id="canvas" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#eef0f3" stroke-width="1"/>
+          </pattern>
+          <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#1f2937" />
+          </marker>
+          <marker id="arrowhead-move" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#0d6efd" />
+          </marker>
+        </defs>
+        <rect id="canvas-bg" x="0" y="0" width="1000" height="700" fill="url(#grid)" />
+        <g id="layer-elements"></g>
+        <g id="layer-overlay"></g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- Inspector + dialogue -->
+  <aside class="sidebar inspector">
+    <div class="inspector-section">
+      <h2 id="shot-heading">Shot 1</h2>
+      <label class="field">
+        <span>Shot title</span>
+        <input id="shot-title" type="text" placeholder="e.g. Wide of classroom" />
+      </label>
+      <label class="field">
+        <span>Description / direction</span>
+        <textarea id="shot-description" rows="3" placeholder="Camera movement, framing, intent…"></textarea>
+      </label>
+    </div>
+
+    <div class="inspector-section">
+      <h3>Dialogue in this shot</h3>
+      <ul id="shot-dialogue" class="dialogue-list"></ul>
+      <button id="btn-pick-dialogue" class="btn btn-small">+ Add dialogue line</button>
+    </div>
+
+    <div class="inspector-section" id="properties-section">
+      <h3>Properties</h3>
+      <div id="properties" class="properties">
+        <p class="hint">Select an element on the canvas to edit its properties.</p>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- Dialogue picker modal -->
+<div id="dialogue-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="dialogue-modal-title">
+  <div class="modal-card">
+    <header>
+      <h2 id="dialogue-modal-title">Pick dialogue from script</h2>
+      <button class="modal-close" data-close="dialogue-modal">×</button>
+    </header>
+    <p class="hint" id="dialogue-modal-hint">Tick the lines that are spoken in this shot.</p>
+    <div id="dialogue-modal-list" class="dialogue-modal-list"></div>
+    <footer>
+      <button class="btn" data-close="dialogue-modal">Cancel</button>
+      <button id="btn-add-selected-dialogue" class="btn btn-primary">Add selected</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
